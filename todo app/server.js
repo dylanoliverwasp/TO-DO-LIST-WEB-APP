@@ -95,8 +95,10 @@ app.delete("/api/items/:id", async (req, res) => {
   send(res, (await q(`DELETE FROM items WHERE id=$1 AND ${owned} RETURNING id`, [id(req.params.id), req.user.id]))[0]);
 });
 
-app.get("/", (req, res, next) => (req.user ? next() : res.redirect("/login")));
-app.get("/login", (req, res) => (req.user ? res.redirect("/") : res.sendFile("index.html", { root: "public" })));
+const page = (res) => res.set("Cache-Control", "no-store").sendFile("index.html", { root: "public" });
+app.get("/", (req, res) => (req.user ? page(res) : res.redirect("/login")));
+app.get(["/login", "/signup"], (req, res) => (req.user ? res.redirect("/") : page(res)));
+app.get("/about", (req, res) => page(res));
 app.use(express.static("public"));
 app.use((err, req, res, next) => { console.error(err); fail(res, err.status || 500, "Something went wrong. Try again."); });
 
