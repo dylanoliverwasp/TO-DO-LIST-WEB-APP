@@ -29,22 +29,47 @@ function ask(label, old, path, key) {
   if (value !== null) change(path, "PATCH", { [key]: value });
 }
 
-function login() {
-  const email = el("input", { type: "email", placeholder: "Email", ariaLabel: "Email", autocomplete: "email" });
-  const password = el("input", { type: "password", placeholder: "Password (8+ characters)", ariaLabel: "Password" });
-  const go = (path) => run(async () => {
-    await api(path, "POST", { email: email.value, password: password.value });
-    location.href = "/";
-  });
-  app.replaceChildren(el("h1", { textContent: "To-do lists" }),
-    el("form", { className: "auth", noValidate: true, onsubmit: (e) => { e.preventDefault(); go("login"); } },
-      email, password, el("button", { className: "main", textContent: "Log in" }), button("Create account", () => go("signup"))));
+const link = (href, text, className = "") => el("a", { href, textContent: text, className });
+
+function auth(isNew) {
+  const email = el("input", { type: "email", autocomplete: "email" });
+  const password = el("input", { type: "password", autocomplete: isNew ? "new-password" : "current-password" });
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      await api(isNew ? "signup" : "login", "POST", { email: email.value, password: password.value });
+      location.replace("/");
+    });
+  };
+  app.replaceChildren(
+    link("/about", "Back to home"),
+    el("section", {},
+      el("h1", { textContent: isNew ? "Create your account" : "Log in" }),
+      el("form", { className: "auth", noValidate: true, onsubmit: submit },
+        el("label", {}, "Email", email),
+        el("label", {}, isNew ? "Password (at least 8 characters)" : "Password", password),
+        el("button", { className: "main", textContent: isNew ? "Create account" : "Log in" })),
+      el("p", {}, isNew ? "Already have an account? " : "New here? ", isNew ? link("/login", "Log in") : link("/signup", "Create an account"))));
+}
+
+async function about() {
+  const signedIn = (await fetch("/api/me")).ok;
+  const sample = [["Make an account", true], ["Start a list for anything", false], ["Tick things off as you go", false]];
+  app.replaceChildren(
+    el("h1", { textContent: "Write it down. Tick it off." }),
+    el("p", { textContent: "Keep separate lists for work, shopping or study. They are private to you and saved online, so they follow you to your phone and computer." }),
+    el("section", {}, el("h2", { textContent: "Try it" }), el("ul", {}, ...sample.map(([text, done]) => {
+      const row = el("li", { className: done ? "done" : "" });
+      row.append(el("label", {}, el("input", { type: "checkbox", checked: done, onchange: (e) => row.classList.toggle("done", e.target.checked) }), el("span", { textContent: text })));
+      return row;
+    }))),
+    el("nav", {}, ...(signedIn ? [link("/", "Back to your lists", "main")] : [link("/signup", "Create account", "main"), link("/login", "Log in")])));
 }
 
 async function render() {
   const [me, lists] = await Promise.all([api("me"), api("lists")]);
   app.replaceChildren(
-    el("header", {}, el("span", { textContent: me.email }), button("Log out", () => run(async () => { await api("logout", "POST"); location.href = "/login"; }))),
+    el("header", {}, link("/about", "Home"), el("span", { textContent: me.email }), button("Log out", () => run(async () => { await api("logout", "POST"); location.href = "/login"; }))),
     el("h1", { textContent: "Your lists" }),
     addForm("New list name", (name) => change("lists", "POST", { name })),
     ...(lists.length ? [] : [el("p", { textContent: "No lists yet. Name one above to start." })]),
@@ -61,4 +86,10 @@ async function render() {
       addForm("New item", (text) => change(`lists/${list.id}/items`, "POST", { text })))));
 }
 
-location.pathname === "/login" ? login() : run(render);
+// Reload pages restored by the Back button, so lists never show after logging out
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+
+const path = location.pathname;
+if (path === "/login" || path === "/signup") auth(path === "/signup");
+else if (path === "/about") run(about);
+else run(render);
