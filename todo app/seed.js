@@ -1,0 +1,10 @@
+import bcrypt from "bcryptjs";
+import { db, q, init } from "./db.js";
+const { TEST_EMAIL = "judge@example.com", TEST_PASSWORD } = process.env;
+if (!TEST_PASSWORD) throw new Error("Set TEST_PASSWORD");
+await init();
+await q("DELETE FROM users WHERE email=$1", [TEST_EMAIL]);
+const [u] = await q("INSERT INTO users(email,hash) VALUES($1,$2) RETURNING id", [TEST_EMAIL, await bcrypt.hash(TEST_PASSWORD, 12)]);
+const [l] = await q("INSERT INTO lists(user_id,name) VALUES($1,'Launch week') RETURNING id", [u.id]);
+await q("INSERT INTO items(list_id,text,done) VALUES($1,'Deploy the app',true),($1,'Write the README',false),($1,'Record a demo',false)", [l.id]);
+await db.end();
