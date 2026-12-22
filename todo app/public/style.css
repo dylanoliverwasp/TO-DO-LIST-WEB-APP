@@ -17,3 +17,17 @@ button{background:var(--paper);color:var(--ink);cursor:pointer}
 button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
 .auth{flex-direction:column;align-items:stretch}
 #error{color:var(--bad)}
+.card{max-width:24rem;margin:8vh auto 0;background:var(--paper);border-top:4px solid var(--accent);padding:1.5rem}
+.card h1{margin:0;font-size:1.6rem}
+.auth input:not([type=checkbox]){flex:none;width:100%}
+.auth label{font-weight:600}
+.auth button{margin-top:.75rem}
+a{color:var(--accent)}
+#error{text-align:center}
+h1{font:700 2rem/1.15 Georgia,serif;margin:1rem 0}
+a{color:var(--accent)}
+nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+a.main{background:var(--accent);color:#fff;padding:.6rem 1rem;border-radius:4px;text-decoration:none}
+label{display:flex;flex-direction:column;gap:.25rem}
+li label{flex-direction:row;align-items:center;gap:.6rem;flex:1}
+.auth input{width:100%;flex:none}
