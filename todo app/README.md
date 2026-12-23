@@ -19,9 +19,9 @@ Open http://localhost:3000.
 4. Set `DATABASE_URL` and `NODE_ENV=production`.
 
 ## Test account
-    TEST_PASSWORD='choose-one' node --env-file=.env seed.js
+    TEST_PASSWORD= 0123456789
 
-The email is judge@example.com.
+The email is testaccount@gmail.com.
 
 ## Known issues
 - No password reset.
